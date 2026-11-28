@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7e3e8">
+  <meta name="color-scheme" content="light">
+  <title>Новогодний купон</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23651f36'/%3E%3Cpath d='M32 50c-9-9-20-16-20-27a10 10 0 0 1 20-4 10 10 0 0 1 20 4c0 11-11 18-20 27Z' fill='%23f3cbd4'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <div class="winter-bg" aria-hidden="true">
+    <div class="glow glow-one"></div>
+    <div class="glow glow-two"></div>
+    <div class="glow glow-three"></div>
+    <div class="snow" id="snow"></div>
+  </div>
+
+  <div class="garland" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span>
+  </div>
+
+  <main class="page">
+    <header class="hero">
+      <button class="close" type="button" id="closeButton" aria-label="Закрыть открытку">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+
+      <div class="hero-ornament" aria-hidden="true">
+        <svg viewBox="0 0 260 54" fill="none">
+          <path d="M4 27h68" class="orn-line"/>
+          <path d="M188 27h68" class="orn-line"/>
+          <path d="M130 39c-7-7-18-13-18-23 0-6 4-10 10-10 4 0 7 2 8 5 1-3 4-5 8-5 6 0 10 4 10 10 0 10-11 16-18 23Z" class="orn-heart"/>
+          <path d="M105 12v10M100 17h10M155 8v8M151 12h8" class="orn-star"/>
+          <circle cx="118" cy="45" r="1.7" class="orn-dot"/>
+          <circle cx="142" cy="45" r="1.7" class="orn-dot"/>
+        </svg>
+      </div>
+
+      <p class="eyebrow" id="eyebrow">для тебя · с любовью</p>
+      <h1>Новогодний<br><em>купон</em></h1>
+      <p class="hero-sub">Маленькое обещание, завёрнутое в снег и тепло.</p>
+
+      <div class="preview-badge" id="previewBadge" hidden>
+        Предпросмотр · открой через Telegram
+      </div>
+    </header>
+
+    <section class="coupon-card" aria-labelledby="couponTitle">
+      <div class="coupon-topline">
+        <span>подарок</span>
+        <span class="tiny-heart">♥</span>
+        <span>только для тебя</span>
+      </div>
+      <div class="coupon-emoji" id="couponEmoji" aria-hidden="true">☕</div>
+      <p class="coupon-kicker">открытка от меня</p>
+      <h2 id="couponTitle">Кофе вдвоём</h2>
+      <p class="coupon-desc" id="couponDescription">
+        Любой кофе на твой вкус, моя компания и разговоры обо всём на свете.
+      </p>
+      <div class="coupon-rule" aria-hidden="true">
+        <span></span><i>❄</i><span></span>
+      </div>
+      <p class="coupon-hint">Выбери день, место и оставь маленькое пожелание. Всё остальное — моя забота.</p>
+    </section>
+
+    <form id="couponForm" novalidate>
+      <section class="step">
+        <div class="step-heading">
+          <span class="step-number">01</span>
+          <h3>Когда тебе удобно?</h3>
+        </div>
+        <div class="chips" id="dateOptions" role="group" aria-label="Выбор даты"></div>
+        <div class="custom-date-wrap" id="customDateWrap" hidden>
+          <label for="customDate">Выбери день</label>
+          <input type="date" id="customDate" inputmode="none">
+        </div>
+        <p class="selection-note" id="selectedDateLabel" aria-live="polite"></p>
+      </section>
+
+      <section class="step" id="placeSection">
+        <div class="step-heading">
+          <span class="step-number">02</span>
+          <h3>Куда пойдём?</h3>
+        </div>
+        <div class="chips" id="placeOptions" role="group" aria-label="Выбор места"></div>
+        <p class="surprise-note" id="surpriseNote" hidden>Место — мой маленький сюрприз. Просто доверься ✨</p>
+        <div class="custom-place-wrap" id="customPlaceWrap">
+          <label for="customPlace">Или напиши своё место</label>
+          <input type="text" id="customPlace" maxlength="120" placeholder="например, кофейня у набережной" autocomplete="off">
+        </div>
+      </section>
+
+      <section class="step">
+        <div class="step-heading">
+          <span class="step-number">03</span>
+          <h3>Пожелание <small>необязательно</small></h3>
+        </div>
+        <label class="sr-only" for="note">Примечание</label>
+        <div class="note-wrap">
+          <textarea id="note" maxlength="300" rows="4" placeholder="Во сколько? Что хочется? Что взять с собой?"></textarea>
+          <span class="counter" id="noteCounter">0 / 300</span>
+        </div>
+      </section>
+
+      <p class="form-error" id="formError" role="alert" aria-live="assertive"></p>
+
+      <button class="seal-button" type="submit" id="submitButton">
+        <span class="seal-glow" aria-hidden="true"></span>
+        <span class="seal-label">Запечатать купон</span>
+        <span class="seal-heart" aria-hidden="true">♥</span>
+      </button>
+      <p class="after-note">После этого откроется чат с ботом — там будет подтверждение и номер заявки.</p>
+    </form>
+
+    <footer class="page-footer">
+      <div class="footer-snow" aria-hidden="true">❄</div>
+      <p>Пусть этот декабрь будет тёплым.</p>
+      <span>с любовью, в самый снежный вечер</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
