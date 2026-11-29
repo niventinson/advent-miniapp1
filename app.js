@@ -102,14 +102,21 @@
     title: "Кофе",
     emoji: "☕",
     description: "Кофе на твой вкус, разговоры обо всём и, может быть, десерт.",
+    letter:
+      "Мне нравится, когда мы никуда не спешим. Этот купон именно про такой вечер — тёплый и без часов.",
     places: ["Кофейня", "Решим вместе"],
     name: "",
     theme: "coffee",
     window_days: 90,
   };
 
+  const TIME_PRESETS = ["12:00", "15:00", "18:00", "19:00", "20:00", "21:00"];
+  const DRAFT_PREFIX = "advent-draft-";
+
   const tg = window.Telegram && window.Telegram.WebApp;
-  const isTelegram = Boolean(tg && tg.platform && tg.platform !== "unknown");
+  const isTelegram = Boolean(
+    tg && (tg.initData || (tg.platform && tg.platform !== "unknown"))
+  );
   const canSend = Boolean(isTelegram && typeof tg.sendData === "function");
   let preview = !canSend;
 
@@ -119,6 +126,7 @@
   let selectedDateIso = null;
   let selectedPlace = "";
   let toastTimer = null;
+  let closingConfirmation = false;
 
   const $ = (id) => document.getElementById(id);
   const dateOptions = $("dateOptions");
@@ -132,7 +140,9 @@
   const note = $("note");
   const noteCounter = $("noteCounter");
   const timeInput = $("time");
+  const timeOptions = $("timeOptions");
   const selectedDateLabel = $("selectedDateLabel");
+  const couponLetter = $("couponLetter");
   const formError = $("formError");
   const submitButton = $("submitButton");
   const previewBadge = $("previewBadge");
@@ -189,6 +199,192 @@
     return addDays(today, delta);
   }
 
+  function haptic(type = "light") {
+    if (!tg || !tg.HapticFeedback) return;
+    try {
+      if (type === "success" || type === "error" || type === "warning") {
+        tg.HapticFeedback.notificationOccurred(type);
+      } else {
+        tg.HapticFeedback.impactOccurred(type);
+      }
+    } catch (error) {
+      // HapticFeedback есть не во всех клиентах Telegram.
+    }
+  }
+
+  function enableClosingConfirmation() {
+    if (
+      !isTelegram ||
+      closingConfirmation ||
+      !tg ||
+      typeof tg.enableClosingConfirmation !== "function"
+    ) {
+      return;
+    }
+    try {
+      tg.enableClosingConfirmation();
+      closingConfirmation = true;
+    } catch (error) {
+      // Не критично, просто не защищаем форму от случайного закрытия.
+    }
+  }
+
+  function nextTimeSlot() {
+    const now = new Date();
+    let total = now.getHours() * 60 + now.getMinutes() + 30;
+    total = Math.ceil(total / 15) * 15;
+    if (total >= 24 * 60) return "23:59";
+    return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+  }
+
+  function markTimeChip() {
+    if (!timeOptions) return;
+    [...timeOptions.querySelectorAll(".chip")].forEach((chip) => {
+      chip.setAttribute("aria-pressed", String(chip.dataset.time === timeInput.value));
+    });
+  }
+
+  function updateTimeBounds() {
+    if (!selectedDateIso) {
+      timeInput.removeAttribute("min");
+      markTimeChip();
+      return;
+    }
+    if (selectedDateIso === toIso(todayLocal())) {
+      const min = nextTimeSlot();
+      timeInput.min = min;
+      if (!timeInput.value || timeInput.value < min) {
+        timeInput.value = min;
+      }
+    } else {
+      timeInput.removeAttribute("min");
+    }
+    markTimeChip();
+  }
+
+  function renderTimeOptions() {
+    if (!timeOptions) return;
+    timeOptions.innerHTML = "";
+    TIME_PRESETS.forEach((value) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "chip";
+      button.dataset.time = value;
+      button.textContent = value;
+      button.setAttribute("aria-pressed", "false");
+      button.addEventListener("click", () => {
+        timeInput.value = value;
+        markTimeChip();
+        clearError();
+        haptic("light");
+        saveDraft();
+        enableClosingConfirmation();
+      });
+      timeOptions.appendChild(button);
+    });
+    markTimeChip();
+  }
+
+  function draftKey() {
+    return data.token ? `${DRAFT_PREFIX}${data.token}` : "";
+  }
+
+  function saveDraft() {
+    const key = draftKey();
+    if (!key) return;
+    try {
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          savedAt: Date.now(),
+          dateKind,
+          dateIso: selectedDateIso,
+          dateLabel: selectedDateLabel.textContent,
+          time: timeInput.value,
+          place: currentPlace(),
+          note: note.value,
+        })
+      );
+    } catch (error) {
+      // localStorage может быть недоступен — не мешаем заполнять форму.
+    }
+  }
+
+  function clearDraft() {
+    const key = draftKey();
+    if (!key) return;
+    try {
+      localStorage.removeItem(key);
+    } catch (error) {
+      // ignore
+    }
+  }
+
+  function restoreDraft() {
+    const key = draftKey();
+    if (!key) return;
+    let raw = null;
+    try {
+      raw = localStorage.getItem(key);
+    } catch (error) {
+      return;
+    }
+    if (!raw) return;
+
+    let draft = null;
+    try {
+      draft = JSON.parse(raw);
+    } catch (error) {
+      clearDraft();
+      return;
+    }
+    if (!draft || !draft.dateIso) return;
+    if (Date.now() - Number(draft.savedAt || 0) > 24 * 60 * 60 * 1000) {
+      clearDraft();
+      return;
+    }
+
+    const todayIso = toIso(todayLocal());
+    const maxIso = toIso(addDays(todayLocal(), Math.max(1, data.window_days)));
+    if (draft.dateIso < todayIso || draft.dateIso > maxIso) {
+      clearDraft();
+      return;
+    }
+
+    const chosen = fromIso(draft.dateIso);
+    if (!chosen) return;
+
+    dateKind = draft.dateKind || "custom";
+    selectedDateIso = draft.dateIso;
+    selectedDateLabel.textContent = draft.dateLabel || formatWeekdayDate(chosen);
+    [...dateOptions.querySelectorAll(".chip")].forEach((chip) => {
+      chip.setAttribute("aria-pressed", String(chip.dataset.kind === dateKind));
+    });
+    if (dateKind === "custom") {
+      customDateWrap.hidden = false;
+      customDate.value = draft.dateIso;
+    }
+    if (draft.time) timeInput.value = draft.time;
+    updateTimeBounds();
+
+    if (draft.place) {
+      const chip = [...placeOptions.querySelectorAll(".chip")].find(
+        (item) => item.textContent === draft.place
+      );
+      if (chip) {
+        selectedPlace = draft.place;
+        chip.setAttribute("aria-pressed", "true");
+      } else {
+        customPlace.value = draft.place;
+      }
+    }
+    if (draft.note) {
+      note.value = draft.note;
+      noteCounter.textContent = `${note.value.length} / 300`;
+    }
+    enableClosingConfirmation();
+  }
+
   function decodePayload(value) {
     let base64 = value.replace(/-/g, "+").replace(/_/g, "/");
     base64 += "=".repeat((4 - (base64.length % 4)) % 4);
@@ -208,6 +404,7 @@
       title: typeof value.title === "string" ? value.title : DEMO_DATA.title,
       emoji: typeof value.emoji === "string" ? value.emoji : DEMO_DATA.emoji,
       description: typeof value.description === "string" ? value.description : DEMO_DATA.description,
+      letter: typeof value.letter === "string" ? value.letter : "",
       places,
       name: typeof value.name === "string" ? value.name : "",
       theme: typeof value.theme === "string" ? value.theme : "coffee",
@@ -242,6 +439,11 @@
     setFieldText("couponTitle", data.title);
     setFieldText("couponEmoji", data.emoji || "❄️");
     setFieldText("couponDescription", data.description);
+    const letter = (data.letter || "").trim();
+    if (couponLetter) {
+      couponLetter.textContent = letter;
+      couponLetter.hidden = !letter;
+    }
     setFieldText(
       "eyebrow",
       data.name
@@ -436,7 +638,10 @@
     [...dateOptions.querySelectorAll(".chip")].forEach((chip) => {
       chip.setAttribute("aria-pressed", String(chip.dataset.kind === kind));
     });
+    updateTimeBounds();
     clearError();
+    saveDraft();
+    enableClosingConfirmation();
   }
 
   function renderDateOptions() {
@@ -479,11 +684,13 @@
           }
           customDate.focus({ preventScroll: true });
           customDate.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          haptic("light");
         });
       } else {
         button.addEventListener("click", () => {
           customDateWrap.hidden = true;
           setDateSelection(option.kind, option.iso, option.note);
+          haptic("light");
         });
       }
 
@@ -501,6 +708,7 @@
         return;
       }
       setDateSelection("custom", customDate.value, formatWeekdayDate(chosen));
+      haptic("light");
     });
   }
 
@@ -531,6 +739,9 @@
           chip.setAttribute("aria-pressed", String(chip === button));
         });
         clearError();
+        haptic("light");
+        saveDraft();
+        enableClosingConfirmation();
       });
       placeOptions.appendChild(button);
     });
@@ -544,6 +755,8 @@
         chip.setAttribute("aria-pressed", "false");
       });
       clearError();
+      saveDraft();
+      enableClosingConfirmation();
     });
   }
 
@@ -554,6 +767,7 @@
   function showError(message) {
     formError.textContent = message;
     formError.scrollIntoView({ behavior: "smooth", block: "center" });
+    haptic("error");
   }
 
   function currentPlace() {
@@ -573,6 +787,15 @@
     const time = timeInput.value;
     if (!time) {
       showError("Выбери точное время.");
+      timeInput.focus();
+      return;
+    }
+    if (
+      selectedDateIso === toIso(todayLocal()) &&
+      timeInput.min &&
+      time < timeInput.min
+    ) {
+      showError(`На сегодня ближайшее доступное время — ${timeInput.min}.`);
       timeInput.focus();
       return;
     }
@@ -603,9 +826,15 @@
     submitButton.classList.add("is-loading");
     submitButton.querySelector(".seal-label").textContent = "Заворачиваю купон…";
     submitButton.disabled = true;
+    haptic("medium");
 
     try {
       tg.sendData(JSON.stringify(payload));
+      haptic("success");
+      clearDraft();
+      if (typeof tg.disableClosingConfirmation === "function") {
+        tg.disableClosingConfirmation();
+      }
     } catch (error) {
       console.error("Не удалось отправить данные", error);
       submitButton.classList.remove("is-loading");
@@ -619,7 +848,11 @@
     const update = () => {
       noteCounter.textContent = `${note.value.length} / 300`;
     };
-    note.addEventListener("input", update);
+    note.addEventListener("input", () => {
+      update();
+      saveDraft();
+      enableClosingConfirmation();
+    });
     update();
   }
 
@@ -629,7 +862,11 @@
         tg.close();
         return;
       }
-      if (window.history.length > 1) window.history.back();
+      if (window.history.length > 1) {
+        window.history.back();
+        return;
+      }
+      window.close();
     });
   }
 
@@ -640,8 +877,16 @@
     createSnow();
     renderDateOptions();
     renderPlaces();
+    renderTimeOptions();
     initNoteCounter();
     initCloseButton();
+    timeInput.addEventListener("input", () => {
+      markTimeChip();
+      clearError();
+      saveDraft();
+      enableClosingConfirmation();
+    });
+    restoreDraft();
     $("couponForm").addEventListener("submit", submit);
   }
 
