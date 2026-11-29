@@ -10,6 +10,92 @@
     "четверг", "пятница", "суббота",
   ];
 
+  const THEMES = {
+    cinema: {
+      tagline: "Вечер, который хочется запомнить.",
+      kicker: "зимний сеанс",
+      watermark: "🎬",
+      header: "#f1e1d5",
+      background: "#f4e3da",
+      bottom: "#e8cfc2",
+    },
+    bowling: {
+      tagline: "Смех, яркие шары и гирлянды.",
+      kicker: "огоньки и смех",
+      watermark: "🎳",
+      header: "#e8f1ea",
+      background: "#eef4ec",
+      bottom: "#dcebe2",
+    },
+    food: {
+      tagline: "Тёплый ужин и много вкусного.",
+      kicker: "тёплый ужин",
+      watermark: "🍽️",
+      header: "#f8e6d7",
+      background: "#f8e8dc",
+      bottom: "#f0d6c4",
+    },
+    zoo: {
+      tagline: "Снежная прогулка и звери с характером.",
+      kicker: "прогулка в снегу",
+      watermark: "🐾",
+      header: "#e7ede2",
+      background: "#edf0e5",
+      bottom: "#dce4d3",
+    },
+    coffee: {
+      tagline: "Кофе, снег и разговоры без спешки.",
+      kicker: "тёплый разговор",
+      watermark: "☕",
+      header: "#f7e3e8",
+      background: "#f8e4e9",
+      bottom: "#f3d7df",
+    },
+    joker: {
+      tagline: "Ты выбираешь — я с удовольствием подыгрываю.",
+      kicker: "твой ход",
+      watermark: "🃏",
+      header: "#ece4f7",
+      background: "#f0e9f8",
+      bottom: "#e2d8f0",
+    },
+  };
+
+  const SCENE_SPECS = {
+    cinema: [
+      { type: "star", count: 14, colors: ["#d9b878", "#f3dfb4", "#a95d6b"] },
+      { type: "glint", count: 6, colors: ["#e8c98e", "#fff1cf"] },
+    ],
+    bowling: [
+      {
+        type: "confetti",
+        count: 16,
+        colors: ["#b64e6c", "#276b61", "#cfa257", "#f3b9c8", "#ffffff"],
+      },
+    ],
+    food: [
+      { type: "steam", count: 6 },
+      { type: "glint", count: 9, colors: ["#c08d4a", "#d17b64", "#f2d4a1"] },
+    ],
+    zoo: [
+      { type: "paw", count: 9, colors: ["#8fae8a", "#6f8f72", "#b99754"] },
+      { type: "star", count: 8, colors: ["#d8c07c", "#a8bea0", "#f5e9c8"] },
+    ],
+    coffee: [
+      { type: "steam", count: 6 },
+      { type: "glint", count: 9, colors: ["#c9a26b", "#a9526b", "#f5e3cb"] },
+    ],
+    joker: [
+      {
+        type: "suit",
+        count: 9,
+        glyphs: ["♠", "♥", "♣", "♦"],
+        colors: ["#7c58a6", "#c49bd6", "#c6a05b"],
+      },
+      { type: "glint", count: 7, colors: ["#c6a05b", "#efdfae"] },
+    ],
+  };
+
   const DEMO_DATA = {
     v: 1,
     token: "",
@@ -18,6 +104,7 @@
     description: "Кофе на твой вкус, разговоры обо всём и, может быть, десерт.",
     places: ["Кофейня", "Решим вместе"],
     name: "",
+    theme: "coffee",
     window_days: 90,
   };
 
@@ -27,6 +114,7 @@
   let preview = !canSend;
 
   let data = DEMO_DATA;
+  let activeTheme = THEMES.coffee;
   let dateKind = null;
   let selectedDateIso = null;
   let selectedPlace = "";
@@ -122,6 +210,7 @@
       description: typeof value.description === "string" ? value.description : DEMO_DATA.description,
       places,
       name: typeof value.name === "string" ? value.name : "",
+      theme: typeof value.theme === "string" ? value.theme : "coffee",
       window_days: Number.isFinite(Number(value.window_days)) ? Number(value.window_days) : 90,
     };
   }
@@ -159,6 +248,19 @@
         ? `для тебя, ${data.name} · маленький сюрприз`
         : "для тебя · маленький сюрприз"
     );
+
+    const themeKey = THEMES[data.theme] ? data.theme : "coffee";
+    activeTheme = THEMES[themeKey];
+    document.body.dataset.theme = themeKey;
+    document.documentElement.style.backgroundColor = activeTheme.background;
+    setFieldText("couponKicker", activeTheme.kicker);
+    setFieldText("heroSub", activeTheme.tagline);
+    setFieldText("themeWatermark", activeTheme.watermark);
+    renderThemeScene(themeKey);
+
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.setAttribute("content", activeTheme.header);
+
     document.title = `${data.title} · новогодний купон`;
 
     if (preview) {
@@ -174,9 +276,11 @@
     try {
       tg.ready();
       tg.expand();
-      tg.setHeaderColor("#f7e3e8");
-      tg.setBackgroundColor("#f8e4e9");
-      if (typeof tg.setBottomBarColor === "function") tg.setBottomBarColor("#f3d7df");
+      tg.setHeaderColor(activeTheme.header);
+      tg.setBackgroundColor(activeTheme.background);
+      if (typeof tg.setBottomBarColor === "function") {
+        tg.setBottomBarColor(activeTheme.bottom);
+      }
       if (typeof tg.disableVerticalSwipes === "function") tg.disableVerticalSwipes();
     } catch (error) {
       console.warn("Telegram WebApp недоступен", error);
@@ -188,16 +292,140 @@
     const container = $("snow");
     if (!container) return;
     const flakes = ["❄", "❅", "✻", "·", "❆"];
-    for (let index = 0; index < 24; index += 1) {
+    for (let index = 0; index < 34; index += 1) {
       const flake = document.createElement("span");
-      flake.className = "snowflake";
+      const giant = index < 8;
+      const big = giant || Math.random() < 0.38;
+      const soft = giant || Math.random() < 0.32;
+      flake.className = `snowflake${big ? " is-big" : ""}${soft ? " is-soft" : ""}`;
       flake.textContent = flakes[index % flakes.length];
       flake.style.left = `${Math.random() * 100}%`;
-      flake.style.fontSize = `${7 + Math.random() * 13}px`;
-      flake.style.opacity = `${0.25 + Math.random() * 0.6}`;
-      flake.style.animationDuration = `${12 + Math.random() * 18}s`;
-      flake.style.animationDelay = `${-Math.random() * 28}s`;
+      flake.style.fontSize = `${(
+        giant ? between(27, 39) : big ? between(17, 28) : between(8, 16)
+      ).toFixed(1)}px`;
+      flake.style.opacity = `${(
+        giant ? between(0.32, 0.58) : between(0.5, 0.96)
+      ).toFixed(2)}`;
+      flake.style.animationDuration = `${(
+        giant ? between(18, 30) : between(9, 24)
+      ).toFixed(1)}s`;
+      flake.style.animationDelay = `${(-Math.random() * 32).toFixed(1)}s`;
       container.appendChild(flake);
+    }
+  }
+
+  function between(min, max) {
+    return min + Math.random() * (max - min);
+  }
+
+  function pick(list) {
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  function sceneItem(container, className) {
+    const item = document.createElement("span");
+    item.className = `scene-item ${className}`;
+    item.setAttribute("aria-hidden", "true");
+    container.appendChild(item);
+    return item;
+  }
+
+  function placeSceneItem(item, topMin, topMax, leftMin = 3, leftMax = 97) {
+    item.style.top = `${between(topMin, topMax)}%`;
+    item.style.left = `${between(leftMin, leftMax)}%`;
+    item.style.setProperty("--dur", `${between(11, 23).toFixed(1)}s`);
+    item.style.setProperty("--delay", `${(-between(0, 23)).toFixed(1)}s`);
+    item.style.setProperty("--drift", `${between(-30, 30).toFixed(0)}px`);
+  }
+
+  function addStars(container, count, colors) {
+    for (let index = 0; index < count; index += 1) {
+      const star = sceneItem(container, "scene-star");
+      const size = between(2.8, 6.5).toFixed(1);
+      star.style.width = `${size}px`;
+      star.style.height = `${size}px`;
+      star.style.color = pick(colors);
+      placeSceneItem(star, 6, 88);
+    }
+  }
+
+  function addGlints(container, count, colors) {
+    for (let index = 0; index < count; index += 1) {
+      const glint = sceneItem(container, "scene-glint");
+      glint.textContent = "✦";
+      glint.style.fontSize = `${between(12, 21).toFixed(0)}px`;
+      glint.style.color = pick(colors);
+      glint.style.top = `${between(8, 86)}%`;
+      glint.style.left = `${between(4, 96)}%`;
+      glint.style.setProperty("--dur", `${between(4.5, 9).toFixed(1)}s`);
+      glint.style.setProperty("--delay", `${(-between(0, 9)).toFixed(1)}s`);
+    }
+  }
+
+  function addConfetti(container, count, colors) {
+    for (let index = 0; index < count; index += 1) {
+      const confetti = sceneItem(container, "scene-confetti");
+      confetti.style.width = `${between(5.5, 8.5).toFixed(1)}px`;
+      confetti.style.height = `${between(11, 19).toFixed(1)}px`;
+      confetti.style.color = pick(colors);
+      confetti.style.setProperty("--rot", `${between(-40, 40).toFixed(0)}deg`);
+      placeSceneItem(confetti, 16, 86);
+    }
+  }
+
+  function addSteam(container, count) {
+    for (let index = 0; index < count; index += 1) {
+      const steam = sceneItem(container, "scene-steam");
+      const onLeft = Math.random() < 0.5;
+      steam.style.left = `${(onLeft ? between(2, 17) : between(83, 98)).toFixed(1)}%`;
+      steam.style.top = `${between(24, 80).toFixed(1)}%`;
+      steam.style.setProperty("--w", `${between(30, 56).toFixed(0)}px`);
+      steam.style.setProperty("--h", `${between(82, 150).toFixed(0)}px`);
+      steam.style.setProperty("--dur", `${between(13, 23).toFixed(1)}s`);
+      steam.style.setProperty("--delay", `${(-between(0, 23)).toFixed(1)}s`);
+      steam.style.setProperty(
+        "--drift",
+        `${(onLeft ? between(18, 40) : between(-40, -18)).toFixed(0)}px`
+      );
+    }
+  }
+
+  function addPaws(container, count, colors) {
+    for (let index = 0; index < count; index += 1) {
+      const paw = sceneItem(container, "scene-paw");
+      paw.textContent = "🐾";
+      paw.style.fontSize = `${between(15, 23).toFixed(0)}px`;
+      paw.style.color = pick(colors);
+      paw.style.setProperty("--rot", `${between(-14, 14).toFixed(0)}deg`);
+      placeSceneItem(paw, 14, 84);
+    }
+  }
+
+  function addSuits(container, count, glyphs, colors) {
+    for (let index = 0; index < count; index += 1) {
+      const suit = sceneItem(container, "scene-suit");
+      suit.textContent = pick(glyphs);
+      suit.style.fontSize = `${between(18, 31).toFixed(0)}px`;
+      suit.style.color = pick(colors);
+      suit.style.setProperty("--rot", `${between(-16, 16).toFixed(0)}deg`);
+      placeSceneItem(suit, 7, 84);
+    }
+  }
+
+  function renderThemeScene(themeKey) {
+    const container = $("themeScene");
+    if (!container) return;
+    container.replaceChildren();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const specs = SCENE_SPECS[themeKey] || SCENE_SPECS.coffee;
+    for (const spec of specs) {
+      if (spec.type === "star") addStars(container, spec.count, spec.colors);
+      if (spec.type === "glint") addGlints(container, spec.count, spec.colors);
+      if (spec.type === "confetti") addConfetti(container, spec.count, spec.colors);
+      if (spec.type === "steam") addSteam(container, spec.count);
+      if (spec.type === "paw") addPaws(container, spec.count, spec.colors);
+      if (spec.type === "suit") addSuits(container, spec.count, spec.glyphs, spec.colors);
     }
   }
 

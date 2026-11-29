@@ -10,16 +10,19 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=6themes4">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
-<body>
+<body data-theme="coffee">
   <div class="winter-bg" aria-hidden="true">
     <div class="glow glow-one"></div>
     <div class="glow glow-two"></div>
     <div class="glow glow-three"></div>
     <div class="snow" id="snow"></div>
   </div>
+
+  <div class="theme-watermark" id="themeWatermark" aria-hidden="true"></div>
+  <div class="theme-scene" id="themeScene" aria-hidden="true"></div>
 
   <div class="garland" aria-hidden="true">
     <span></span><span></span><span></span><span></span><span></span>
@@ -46,7 +49,7 @@
 
       <p class="eyebrow" id="eyebrow">для тебя · маленький сюрприз</p>
       <h1>Новогодний<br><em>купон</em></h1>
-      <p class="hero-sub">Маленький повод встретиться, завёрнутый в снег и тепло.</p>
+      <p class="hero-sub" id="heroSub">Маленький повод встретиться, завёрнутый в снег и тепло.</p>
 
       <div class="preview-badge" id="previewBadge" hidden>
         Предпросмотр · открой через Telegram
@@ -60,7 +63,7 @@
         <span>только для тебя</span>
       </div>
       <div class="coupon-emoji" id="couponEmoji" aria-hidden="true">☕</div>
-      <p class="coupon-kicker">открытка от меня</p>
+      <p class="coupon-kicker" id="couponKicker">открытка от меня</p>
       <h2 id="couponTitle">Кофе</h2>
       <p class="coupon-desc" id="couponDescription">
         Кофе на твой вкус, разговоры обо всём и, может быть, десерт.
@@ -137,6 +140,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=6themes4"></script>
 </body>
 </html>
