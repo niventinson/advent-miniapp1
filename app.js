@@ -13,10 +13,10 @@
   const DEMO_DATA = {
     v: 1,
     token: "",
-    title: "Кофе вдвоём",
+    title: "Кофе",
     emoji: "☕",
-    description: "Любой кофе на твой вкус, моя компания и разговоры обо всём на свете.",
-    places: ["Наша любимая кофейня", "Какое-нибудь новое место", "Решим вместе"],
+    description: "Кофе на твой вкус, разговоры обо всём и, может быть, десерт.",
+    places: ["Кофейня", "Решим вместе"],
     name: "",
     window_days: 90,
   };
@@ -43,6 +43,7 @@
   const surpriseNote = $("surpriseNote");
   const note = $("note");
   const noteCounter = $("noteCounter");
+  const timeInput = $("time");
   const selectedDateLabel = $("selectedDateLabel");
   const formError = $("formError");
   const submitButton = $("submitButton");
@@ -154,7 +155,9 @@
     setFieldText("couponDescription", data.description);
     setFieldText(
       "eyebrow",
-      data.name ? `для тебя, ${data.name} · с любовью` : "для тебя · с любовью"
+      data.name
+        ? `для тебя, ${data.name} · маленький сюрприз`
+        : "для тебя · маленький сюрприз"
     );
     document.title = `${data.title} · новогодний купон`;
 
@@ -339,6 +342,12 @@
       showError("Выбери, пожалуйста, день.");
       return;
     }
+    const time = timeInput.value;
+    if (!time) {
+      showError("Выбери точное время.");
+      timeInput.focus();
+      return;
+    }
     if ((data.places || []).length && !currentPlace()) {
       showError("Выбери место или напиши своё.");
       return;
@@ -358,6 +367,7 @@
       token: data.token,
       date_kind: dateKind,
       date_iso: selectedDateIso,
+      time,
       place: currentPlace(),
       note: note.value.trim(),
     };

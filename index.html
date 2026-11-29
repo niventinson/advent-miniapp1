@@ -44,9 +44,9 @@
         </svg>
       </div>
 
-      <p class="eyebrow" id="eyebrow">для тебя · с любовью</p>
+      <p class="eyebrow" id="eyebrow">для тебя · маленький сюрприз</p>
       <h1>Новогодний<br><em>купон</em></h1>
-      <p class="hero-sub">Маленькое обещание, завёрнутое в снег и тепло.</p>
+      <p class="hero-sub">Маленький повод встретиться, завёрнутый в снег и тепло.</p>
 
       <div class="preview-badge" id="previewBadge" hidden>
         Предпросмотр · открой через Telegram
@@ -61,14 +61,14 @@
       </div>
       <div class="coupon-emoji" id="couponEmoji" aria-hidden="true">☕</div>
       <p class="coupon-kicker">открытка от меня</p>
-      <h2 id="couponTitle">Кофе вдвоём</h2>
+      <h2 id="couponTitle">Кофе</h2>
       <p class="coupon-desc" id="couponDescription">
-        Любой кофе на твой вкус, моя компания и разговоры обо всём на свете.
+        Кофе на твой вкус, разговоры обо всём и, может быть, десерт.
       </p>
       <div class="coupon-rule" aria-hidden="true">
         <span></span><i>❄</i><span></span>
       </div>
-      <p class="coupon-hint">Выбери день, место и оставь маленькое пожелание. Всё остальное — моя забота.</p>
+      <p class="coupon-hint">Выбери день, время, место и оставь маленькое пожелание. Всё остальное — моя забота.</p>
     </section>
 
     <form id="couponForm" novalidate>
@@ -83,6 +83,14 @@
           <input type="date" id="customDate" inputmode="none">
         </div>
         <p class="selection-note" id="selectedDateLabel" aria-live="polite"></p>
+
+        <div class="time-row">
+          <div class="time-copy">
+            <label for="time">Во сколько?</label>
+            <p>Точное время можно поменять</p>
+          </div>
+          <input type="time" id="time" value="15:00" step="300">
+        </div>
       </section>
 
       <section class="step" id="placeSection">
@@ -123,7 +131,7 @@
     <footer class="page-footer">
       <div class="footer-snow" aria-hidden="true">❄</div>
       <p>Пусть этот декабрь будет тёплым.</p>
-      <span>с любовью, в самый снежный вечер</span>
+      <span>твой новогодний сюрприз</span>
     </footer>
   </main>
 
